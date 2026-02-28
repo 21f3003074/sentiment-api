@@ -1,46 +1,21 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel
-from openai import OpenAI
-import os
 
 app = FastAPI()
-
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 class CommentRequest(BaseModel):
     comment: str
 
 @app.post("/comment")
 async def analyze_comment(request: CommentRequest):
-    try:
-        response = client.responses.create(
-            model="gpt-4.1-mini",
-            input=f"Analyze sentiment of: {request.comment}",
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "schema",
-                    "schema": {
-                        "type": "object",
-                        "properties": {
-                            "sentiment": {
-                                "type": "string",
-                                "enum": ["positive", "negative", "neutral"]
-                            },
-                            "rating": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 5
-                            }
-                        },
-                        "required": ["sentiment", "rating"],
-                        "additionalProperties": False
-                    }
-                }
-            }
-        )
+    text = request.comment.lower()
 
-        return response.output_parsed
+    positive_words = ["good", "great", "amazing", "love", "excellent", "awesome"]
+    negative_words = ["bad", "terrible", "worst", "hate", "poor", "awful"]
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    if any(word in text for word in positive_words):
+        return {"sentiment": "positive", "rating": 5}
+    elif any(word in text for word in negative_words):
+        return {"sentiment": "negative", "rating": 1}
+    else:
+        return {"sentiment": "neutral", "rating": 3}
